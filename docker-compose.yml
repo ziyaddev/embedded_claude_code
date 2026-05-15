@@ -1,0 +1,21 @@
+
+services:
+  claude-dev:
+    build: .
+    container_name: claude-esp32-sandbox
+    user: "espdev"
+    stdin_open: true
+    tty: true
+    devices:
+      - ${ESP_DEVICE:-/dev/null:/dev/null}
+    # Persistance de vos projets
+    volumes:
+      # Dynamic path mapping for your project directory
+      - ${PROJECT_PATH}:/app
+      # Cache for PlatformIO and Claude Code configurations
+      - espdev_home:/home/espdev
+    env_file:
+      - .env
+
+volumes:
+  espdev_home:
