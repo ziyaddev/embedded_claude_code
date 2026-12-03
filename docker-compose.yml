@@ -6,12 +6,13 @@ services:
     user: "espdev"
     stdin_open: true
     tty: true
+    working_dir: /work/${SANDBOX_PROJECT:-app}
     devices:
       - ${ESP_DEVICE:-/dev/null:/dev/null}
     # Persistance de vos projets
     volumes:
-      # Dynamic path mapping for your project directory
-      - ${PROJECT_PATH}:/app
+      # Each project gets its own path, so Claude Code keeps separate sessions and memory per project
+      - ${PROJECT_PATH}:/work/${SANDBOX_PROJECT:-app}
       # Cache for PlatformIO and Claude Code configurations
       - espdev_home:/home/espdev
     env_file:

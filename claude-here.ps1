@@ -1,6 +1,8 @@
 ﻿# 1. Path configuration
 $CurrentDir = Get-Location
 $ProjectPath = $CurrentDir.Path
+# Mounted at /work/<folder name>: Claude Code keeps sessions and memory per project
+$SandboxProject = (Split-Path $ProjectPath -Leaf) -replace '[^A-Za-z0-9._-]', '_'
 # Use the directory where the script is located for configuration
 $ConfigDir = $PSScriptRoot
 $ComposeFile = Join-Path $ConfigDir "docker-compose.yml"
@@ -64,6 +66,7 @@ if (Test-Path $SessionFile) {
 # 4. Launch Environment
 $FinalArgs += $args
 $env:PROJECT_PATH = $ProjectPath
+$env:SANDBOX_PROJECT = $SandboxProject
 
-Write-Host "Starting Claude Code CLI... $ProjectPath" -ForegroundColor Cyan
+Write-Host "Starting Claude Code CLI... $ProjectPath -> /work/$SandboxProject" -ForegroundColor Cyan
 docker compose -f $ComposeFile run --rm claude-dev $FinalArgs

@@ -47,7 +47,7 @@ It isolates the AI agent and compilation toolchains within a Linux sandbox (Dock
 ### Technical Architecture
 - **Dockerfile**: Based on Ubuntu 22.04, creates a non-root user (`espdev`) matching Windows UID 1000 for permission harmony.
 
-- **Docker Compose**: Maps the project path and handles the optional device mapping (`/dev/ttyUSB0`).
+- **Docker Compose**: Mounts each project at `/work/<folder name>` (so Claude Code keeps separate sessions and memory per project) and handles the optional device mapping (`/dev/ttyUSB0`).
 
 - **PowerShell Wrapper**: Scans active USB devices, filters the "Connected" section of `usbipd`, and handles the `--resume` logic for Claude sessions.
 
@@ -91,9 +91,27 @@ L'objectif est d'isoler l'IA et les chaînes de compilation dans un bac à sable
    ```
 5. Lors de la première utilisation, renseignez votre clé API. Elle sera sauvegardée dans le volume `espdev_home`.
 
+### Linux (Ubuntu) & migration d'une session
+Sous Linux natif, `claude-here.sh` remplace `claude-here.ps1` (pas besoin d'`usbipd` : le port `/dev/ttyUSB*` / `/dev/ttyACM*` est détecté et passé au conteneur).
+
+Pour retrouver exactement le même environnement, on transfère tout le volume `espdev_home` (version de Claude Code, identifiants, `.claude.json`, sessions, plugins, toolchains PlatformIO). L'image n'a pas besoin d'être copiée : elle est reconstruite depuis le `Dockerfile`, et tout ce qui compte est dans le volume.
+
+1. **Sur Windows**, Claude Code fermé :
+   ```powershell
+   .\claude-volume-export.ps1          # crée claude-volume-<date>.tar.gz
+   ```
+2. Copier l'archive et le projet sur la machine Ubuntu (**x86_64**, Docker + plugin `docker compose`, utilisateur dans le groupe `docker`, UID 1000 de préférence). L'archive contient vos identifiants Claude : transfert privé, puis suppression.
+3. **Sur Ubuntu**, depuis le dossier du projet :
+   ```bash
+   chmod +x /chemin/vers/claude-here.sh /chemin/vers/claude-volume-import.sh
+   /chemin/vers/claude-volume-import.sh claude-volume-<date>.tar.gz <session-id>
+   /chemin/vers/claude-here.sh         # reprend la session via .claude-session
+   ```
+   La session reprend car le projet est monté sur `/work/<nom du dossier>` dans le conteneur, comme sous Windows : gardez le même nom de dossier (ex. `home_mesh`). Si le volume contient déjà des données Claude, l'import refuse sauf avec `--force`.
+
 ### Architecture Technique
 - **Dockerfile** : Basé sur Ubuntu 22.04, crée un utilisateur non-root (`espdev`) avec l'UID 1000 pour éviter les problèmes de permissions.
 
-- **Docker Compose** : Monte le chemin du projet et gère le mapping optionnel du périphérique (`/dev/ttyUSB0`).
+- **Docker Compose** : Monte chaque projet sur `/work/<nom du dossier>` (sessions et mémoire Claude séparées par projet) et gère le mapping optionnel du périphérique (`/dev/ttyUSB0`).
 
 - **Wrapper PowerShell** : Analyse les périphériques USB actifs, filtre la section "Connected" de `usbipd`, et gère la logique de reprise de session pour Claude.
