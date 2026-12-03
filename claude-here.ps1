@@ -26,11 +26,13 @@ try {
         if ($espLine -like "*Not Shared*") {
             Write-Host "Device detected ($busid). Sharing Device..." -ForegroundColor Cyan
             usbipd bind --busid $busid
+            wsl -e true
             usbipd attach --wsl --busid $busid
         }
 
         if ($espLine -like "*Shared*") {
             Write-Host "Device detected ($busid). Attaching to WSL..." -ForegroundColor Cyan
+            wsl -e true
             usbipd attach --wsl --busid $busid
         }
 
