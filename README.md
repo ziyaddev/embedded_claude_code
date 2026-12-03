@@ -20,7 +20,7 @@ It isolates the AI agent and compilation toolchains within a Linux sandbox (Dock
 ### Key Features
 - **Total Isolation**: Keep your host system clean from Claude or PlatformIO installations.
 
-- **USB Auto-Attach**: PowerShell script automation using usbipd to bridge ESP32 devices to the container.
+- **USB Auto-Attach**: PowerShell script automation using usbipd to bridge ESP32 devices to the container. On native Linux, `claude-here.sh` exposes USB serial ports live (hotplug and re-enumeration while flashing work without restarting).
 
 - **Full Persistence**: Docker volumes preserve Claude configuration (API keys), chat sessions, and PlatformIO library caches.
 
@@ -92,7 +92,7 @@ L'objectif est d'isoler l'IA et les chaînes de compilation dans un bac à sable
 5. Lors de la première utilisation, renseignez votre clé API. Elle sera sauvegardée dans le volume `espdev_home`.
 
 ### Linux (Ubuntu) & migration d'une session
-Sous Linux natif, `claude-here.sh` remplace `claude-here.ps1` (pas besoin d'`usbipd` : le port `/dev/ttyUSB*` / `/dev/ttyACM*` est détecté et passé au conteneur).
+Sous Linux natif, `claude-here.sh` remplace `claude-here.ps1`. Pas besoin d'`usbipd` : avec `docker-compose.linux.yml`, les ports `/dev/ttyUSB*` et `/dev/ttyACM*` de l'hôte sont visibles en direct dans le conteneur. On peut donc brancher la carte après le lancement, la débrancher, ou flasher un ESP32-S2/S3/C3 en USB natif (qui se ré-énumère) sans relancer. Tous les autres périphériques de `/dev` restent bloqués, même avec `sudo`.
 
 Pour retrouver exactement le même environnement, on transfère tout le volume `espdev_home` (version de Claude Code, identifiants, `.claude.json`, sessions, plugins, toolchains PlatformIO). L'image n'a pas besoin d'être copiée : elle est reconstruite depuis le `Dockerfile`, et tout ce qui compte est dans le volume.
 

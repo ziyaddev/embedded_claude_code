@@ -22,7 +22,16 @@ if [ "$(id -u)" != "1000" ]; then
     echo "${c_red}Attention : votre UID est $(id -u), le conteneur tourne en UID 1000 (permissions sur le projet).${c_off}"
 fi
 
-# 2. ESP32 detection (native Linux: no usbipd needed, the device is already in /dev)
+# 2. Serial ports (native Linux: no usbipd needed)
+# docker-compose.linux.yml mounts the host /dev live, so a board plugged in later, unplugged,
+# or re-enumerating while flashing (ESP32-S2/S3/C3) stays usable without restarting.
+# The detection below is informational only.
+export ESP_DEVICE="/dev/null:/dev/null"
+# Group owning serial ports on the host (dialout on Debian/Ubuntu, uucp on Arch/Fedora)
+DIALOUT_GID="$(getent group dialout | cut -d: -f3)"
+[ -n "$DIALOUT_GID" ] || DIALOUT_GID="$(getent group uucp | cut -d: -f3)"
+export DIALOUT_GID="${DIALOUT_GID:-20}"
+
 echo "${c_yellow}ESP32 Checking...${c_off}"
 ESP_HOST_DEV=""
 
@@ -44,15 +53,9 @@ if [ -z "$ESP_HOST_DEV" ]; then
 fi
 
 if [ -n "$ESP_HOST_DEV" ]; then
-    # Same path inside the container (ttyUSB0 for CP210x/CH340, ttyACM0 for native USB S2/S3/C3)
-    export ESP_DEVICE="$ESP_HOST_DEV:$ESP_HOST_DEV"
     echo "${c_green}Success : ESP32 ready on $ESP_HOST_DEV.${c_off}"
-    if [ ! -r "$ESP_HOST_DEV" ] || [ ! -w "$ESP_HOST_DEV" ]; then
-        echo "${c_gray}INFO : pas d'accès direct à $ESP_HOST_DEV pour $(whoami) (sans effet sur le conteneur, qui est dans dialout).${c_off}"
-    fi
 else
-    echo "${c_gray}INFO : No ESP32 detected. Software mode only.${c_off}"
-    export ESP_DEVICE="/dev/null:/dev/null"
+    echo "${c_gray}INFO : No ESP32 detected yet. Plug it in at any time: /dev/ttyUSB* and /dev/ttyACM* are live in the container.${c_off}"
 fi
 
 # 3. Session management (.claude-session)
@@ -71,4 +74,4 @@ FINAL_ARGS+=("$@")
 export PROJECT_PATH SANDBOX_PROJECT
 
 echo "${c_cyan}Starting Claude Code CLI... $PROJECT_PATH -> /work/$SANDBOX_PROJECT${c_off}"
-exec docker compose -f "$COMPOSE_FILE" run --rm claude-dev "${FINAL_ARGS[@]}"
+exec docker compose -f "$COMPOSE_FILE" -f "$CONFIG_DIR/docker-compose.linux.yml" run --rm claude-dev "${FINAL_ARGS[@]}"
