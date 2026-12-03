@@ -26,6 +26,8 @@ It isolates the AI agent and compilation toolchains within a Linux sandbox (Dock
 
 - **Smart Session Resume**: Automatic management of Claude session UUIDs via a local .claude-session file.
 
+- **Claude Code Desktop over SSH**: `claude-ssh.ps1` / `claude-ssh.sh` start an SSH server in the sandbox (key-only, `127.0.0.1` only), so the Desktop app works inside the container instead of on the host.
+
 ### Prerequisites
 - **Windows 11** with **WSL2** (Ubuntu recommended).
 
@@ -108,6 +110,24 @@ Pour retrouver exactement le même environnement, on transfère tout le volume `
    /chemin/vers/claude-here.sh         # reprend la session via .claude-session
    ```
    La session reprend car le projet est monté sur `/work/<nom du dossier>` dans le conteneur, comme sous Windows : gardez le même nom de dossier (ex. `home_mesh`). Si le volume contient déjà des données Claude, l'import refuse sauf avec `--force`.
+
+### Claude Code Desktop dans le bac à sable (SSH)
+Par défaut, Claude Code Desktop tourne directement sur la machine. Pour qu'il travaille dans le conteneur (isolation, PlatformIO, port série), le service `claude-ssh` y lance un serveur SSH :
+- connexion par clé uniquement, utilisateur `espdev` seulement, port publié sur `127.0.0.1` (pas accessible depuis le réseau) ;
+- le serveur tourne en `espdev`, pas en root ; sa clé d'hôte est gardée dans le volume (empreinte stable) ;
+- tous les projets du dossier `Projects/` sont montés sur `/work/<nom du dossier>`, les mêmes chemins que `claude-here` : sessions et mémoire restent séparées par projet.
+
+1. Démarrer (utilise `~/.ssh/id_ed25519.pub`, `id_ecdsa.pub` ou `id_rsa.pub`, ou `-Key` / `--key`) :
+   ```powershell
+   .\claude-ssh.ps1                       # Windows   (-ProjectsRoot <dossier> pour un autre dossier)
+   ```
+   ```bash
+   ./claude-ssh.sh                        # Linux     (--projects <dossier>)
+   ```
+2. Dans Claude Code Desktop : **New environment > SSH**, hôte `espdev@127.0.0.1`, port `2222`, votre clé privée, dossier `/work/<projet>`. À la première connexion, vérifiez que l'empreinte est celle affichée par le script.
+3. Arrêt : `.\claude-ssh.ps1 down` ou `./claude-ssh.sh down`.
+
+Desktop installe son propre Claude Code dans `~/.claude/remote/` (environ 1 Go, dans le volume, donc inclus dans les exports). Sous Windows, le port série est fixé au démarrage : branchez l'ESP32 avant de lancer le script. Sous Linux, il est en direct comme avec `claude-here.sh`.
 
 ### Architecture Technique
 - **Dockerfile** : Basé sur Ubuntu 22.04, crée un utilisateur non-root (`espdev`) avec l'UID 1000 pour éviter les problèmes de permissions.

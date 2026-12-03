@@ -1,4 +1,4 @@
-# Native Linux only (used by claude-here.sh on top of docker-compose.yml).
+# Native Linux only (used by claude-here.sh and claude-ssh.sh on top of docker-compose.yml).
 # A device passed with `devices:` is fixed when the container starts: if the board is
 # unplugged, or re-enumerates while flashing (ESP32-S2/S3/C3 native USB), it never comes back.
 # Instead, the host /dev is mounted live and only USB serial ports are allowed:
@@ -12,5 +12,14 @@ services:
       - "c 188:* rmw"
       - "c 166:* rmw"
     # Host group that owns the serial ports (set by claude-here.sh; 20 = dialout on Ubuntu)
+    group_add:
+      - "${DIALOUT_GID:-20}"
+
+  claude-ssh:
+    volumes:
+      - /dev:/dev
+    device_cgroup_rules:
+      - "c 188:* rmw"
+      - "c 166:* rmw"
     group_add:
       - "${DIALOUT_GID:-20}"

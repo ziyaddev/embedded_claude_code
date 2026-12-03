@@ -15,12 +15,19 @@ RUN apt-get update && apt-get install -y \
     libusb-1.0-0 \
     build-essential \
     sudo \
+    openssh-server \
     && rm -rf /var/lib/apt/lists/*
+
+# SSH server entrypoint for Claude Code Desktop (claude-ssh service)
+COPY sandbox-sshd.sh /usr/local/bin/sandbox-sshd
+RUN chmod 755 /usr/local/bin/sandbox-sshd
 
 # Create a non-root espdev user (UID 1000 for WSL compatibility)
 # We also add this user to the 'dialout' group to allow access to serial ports without sudo
+# Password '*' = no usable password but account not locked, so SSH key login is allowed
 RUN useradd -m -u 1000 -s /bin/bash espdev && \
     usermod -aG dialout espdev && \
+    usermod -p '*' espdev && \
     echo "espdev ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 
 # Switch to the espdev user

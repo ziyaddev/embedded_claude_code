@@ -1,15 +1,18 @@
+x-sandbox: &sandbox
+  build: .
+  image: claude-esp32-sandbox:local
+  user: "espdev"
+  devices:
+    - ${ESP_DEVICE:-/dev/null:/dev/null}
 
 services:
+  # Claude Code CLI for one project (claude-here.ps1 / claude-here.sh)
   claude-dev:
-    build: .
+    <<: *sandbox
     container_name: claude-esp32-sandbox
-    user: "espdev"
     stdin_open: true
     tty: true
     working_dir: /work/${SANDBOX_PROJECT:-app}
-    devices:
-      - ${ESP_DEVICE:-/dev/null:/dev/null}
-    # Persistance de vos projets
     volumes:
       # Each project gets its own path, so Claude Code keeps separate sessions and memory per project
       - ${PROJECT_PATH}:/work/${SANDBOX_PROJECT:-app}
@@ -17,6 +20,21 @@ services:
       - espdev_home:/home/espdev
     env_file:
       - .env
+
+  # SSH server for Claude Code Desktop (claude-ssh.ps1 / claude-ssh.sh)
+  # All projects under /work/<folder name>: same paths as the CLI, so sessions stay per project.
+  claude-ssh:
+    <<: *sandbox
+    container_name: claude-esp32-ssh
+    entrypoint: ["/usr/local/bin/sandbox-sshd"]
+    working_dir: /work
+    ports:
+      # Reachable from this machine only
+      - "127.0.0.1:${SSH_PORT:-2222}:2222"
+    volumes:
+      - ${PROJECTS_ROOT:-./Projects}:/work
+      - espdev_home:/home/espdev
+      - ${SSH_PUBKEY:-/dev/null}:/run/sandbox-key.pub:ro
 
 volumes:
   espdev_home:
