@@ -8,6 +8,8 @@
 **/.vscode/
 *.log
 Projects/
+*/
+*.cfg
 
 # Volume export archives (contain credentials and every session)
 claude-session-*.tar.gz
